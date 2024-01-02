@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
                    DESC
   s.homepage     = "https://msyafiqq@bitbucket.org/beautyfu/ios-socket.io-client-swift"
   s.license      = { :type => 'MIT' }
-  s.author       = { "Erik" => "nuclear.ace@gmail.com" }
+  s.author       = { "Erik" => "nuclear.ace@gmail.com", "Geniebook" => "developer@geniebook.com" }
   s.ios.deployment_target = '11.0'
   s.osx.deployment_target = '10.13'
   s.tvos.deployment_target = '12.0'
