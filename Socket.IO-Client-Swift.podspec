@@ -17,7 +17,7 @@ Pod::Spec.new do |s|
   s.watchos.deployment_target = '5.0'
   s.requires_arc = true
   s.source = {
-    :git => "https://github.com/socketio/socket.io-client-swift.git",
+    :git => "https://bitbucket.org/beautyfu/ios-socket.io-client-swift.git",
     :tag => 'v16.1.0',
     :submodules => true
   }
