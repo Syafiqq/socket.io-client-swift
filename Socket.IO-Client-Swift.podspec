@@ -18,7 +18,7 @@ Pod::Spec.new do |s|
   s.requires_arc = true
   s.source = {
     :git => "https://bitbucket.org/beautyfu/ios-socket.io-client-swift.git",
-    :tag => 'v16.1.0',
+    :tag => s.version.to_s,
     :submodules => true
   }
 
