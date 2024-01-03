@@ -1,3 +1,7 @@
+# v16.1.1-beta.2
+
+- Update handleEvent logic
+
 # v16.1.1-beta.1
 
 - Update handleEvent logic
