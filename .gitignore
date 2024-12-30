@@ -52,3 +52,5 @@ docs/docsets/
 docs/undocumented.json
 sfq/
 .idea/
+
+.swiftpm
