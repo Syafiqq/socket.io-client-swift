@@ -8,16 +8,16 @@ Pod::Spec.new do |s|
                    Supports ws/wss/polling connections and binary.
                    For socket.io 3.0+ and Swift.
                    DESC
-  s.homepage     = "https://bitbucket.org/beautyfu/ios-socket.io-client-swift"
+  s.homepage     = "https://github.com/socketio/socket.io-client-swift"
   s.license      = { :type => 'MIT' }
-  s.author       = { "Erik" => "nuclear.ace@gmail.com", "Geniebook" => "developer@geniebook.com" }
+  s.author       = { "Erik" => "nuclear.ace@gmail.com" }
   s.ios.deployment_target = '12.0'
   s.osx.deployment_target = '10.13'
   s.tvos.deployment_target = '12.0'
   s.watchos.deployment_target = '5.0'
   s.requires_arc = true
   s.source = {
-    :git => "https://bitbucket.org/beautyfu/ios-socket.io-client-swift.git",
+    :git => "https://github.com/socketio/socket.io-client-swift.git",
     :tag => s.version.to_s,
     :submodules => true
   }
