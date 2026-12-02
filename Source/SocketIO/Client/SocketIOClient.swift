@@ -51,8 +51,22 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
     /// A handler that will be called on any event.
     public private(set) var anyHandler: ((SocketAnyEvent) -> ())?
 
-    /// The array of handlers for this socket.
-    public private(set) var handlers = [SocketEventHandler]()
+    /// The array of handlers for this socket. A snapshot: on/off/handleEvent run on different threads, so the
+    /// storage is guarded and callers iterate their own copy (callbacks may call `off(id:)` on themselves).
+    public var handlers: [SocketEventHandler] {
+        handlersLock.lock()
+        defer { handlersLock.unlock() }
+        return handlersStorage
+    }
+
+    private let handlersLock = NSLock()
+    private var handlersStorage = [SocketEventHandler]()
+
+    private func mutateHandlers(_ change: (inout [SocketEventHandler]) -> Void) {
+        handlersLock.lock()
+        change(&handlersStorage)
+        handlersLock.unlock()
+    }
 
     /// The manager for this socket.
     public private(set) weak var manager: SocketManagerSpec?
@@ -84,7 +98,7 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
     private(set) var currentAck = -1
     private let ackNumberLock = NSLock()
 
-    private lazy var logType = "SocketIOClient{\(nsp)}"
+    private let logType: String
 
     // MARK: Initializers
 
@@ -95,6 +109,7 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
     public init(manager: SocketManagerSpec, nsp: String) {
         self.manager = manager
         self.nsp = nsp
+        self.logType = "SocketIOClient{\(nsp)}"
 
         super.init()
     }
@@ -433,7 +448,7 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
     open func off(_ event: String) {
         DefaultSocketLogger.Logger.log("Removing handler for event: \(event)", type: logType)
 
-        handlers = handlers.filter({ $0.event != event })
+        mutateHandlers { $0 = $0.filter({ $0.event != event }) }
     }
 
     /// Removes a handler with the specified UUID gotten from an `on` or `once`
@@ -444,7 +459,7 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
     open func off(id: UUID) {
         DefaultSocketLogger.Logger.log("Removing handler with id: \(id)", type: logType)
 
-        handlers = handlers.filter({ $0.id != id })
+        mutateHandlers { $0 = $0.filter({ $0.id != id }) }
     }
 
     /// Adds a handler for an event.
@@ -457,7 +472,7 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
         DefaultSocketLogger.Logger.log("Adding handler for event: \(event)", type: logType)
 
         let handler = SocketEventHandler(event: event, id: UUID(), callback: callback)
-        handlers.append(handler)
+        mutateHandlers { $0.append(handler) }
 
         return handler.id
     }
@@ -507,7 +522,7 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
             callback(data, ack)
         }
 
-        handlers.append(handler)
+        mutateHandlers { $0.append(handler) }
 
         return handler.id
     }
@@ -527,7 +542,7 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
     ///
     /// Can be used after disconnecting to break any potential remaining retain cycles.
     open func removeAllHandlers() {
-        handlers.removeAll(keepingCapacity: false)
+        mutateHandlers { $0.removeAll(keepingCapacity: false) }
     }
 
     /// Puts the socket back into the connecting state.
