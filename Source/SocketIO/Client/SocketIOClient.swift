@@ -82,6 +82,7 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
     var connectPayload: [String: Any]?
 
     private(set) var currentAck = -1
+    private let ackNumberLock = NSLock()
 
     private lazy var logType = "SocketIOClient{\(nsp)}"
 
@@ -160,9 +161,14 @@ open class SocketIOClient: NSObject, SocketIOClientSpec {
     }
 
     func createOnAck(_ items: [Any], binary: Bool = true) -> OnAckCallback {
+        // Reached from the caller's thread, not the handle queue: two concurrent emitWithAck calls must
+        // not read the same counter value (they would share an ack number and one callback would be lost).
+        ackNumberLock.lock()
         currentAck += 1
+        let ackNumber = currentAck
+        ackNumberLock.unlock()
 
-        return OnAckCallback(ackNumber: currentAck, items: items, socket: self)
+        return OnAckCallback(ackNumber: ackNumber, items: items, socket: self)
     }
 
     /// Called when the client connects to a namespace. If the client was created with a namespace upfront,

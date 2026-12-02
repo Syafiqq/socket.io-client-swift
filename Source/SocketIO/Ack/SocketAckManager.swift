@@ -70,19 +70,29 @@ private struct SocketAck : Hashable {
 }
 
 class SocketAckManager {
+    // addAck is reached from whichever thread calls OnAckCallback.timingOut, while executeAck/timeoutAck
+    // run on the handle queue, so the set is guarded. Callbacks run outside the lock: they may call back
+    // into addAck (a new emitWithAck from inside an ack handler).
+    private let lock = NSLock()
     private var acks = Set<SocketAck>(minimumCapacity: 1)
 
     func addAck(_ ack: Int, callback: @escaping AckCallback) {
+        lock.lock()
         acks.insert(SocketAck(ack: ack, callback: callback))
+        lock.unlock()
     }
 
-    /// Should be called on handle queue
     func executeAck(_ ack: Int, with items: [Any]) {
-        acks.remove(SocketAck(ack: ack))?.callback(items)
+        removeAck(ack)?.callback(items)
     }
 
-    /// Should be called on handle queue
     func timeoutAck(_ ack: Int) {
-       acks.remove(SocketAck(ack: ack))?.callback?([SocketAckStatus.noAck.rawValue])
+        removeAck(ack)?.callback?([SocketAckStatus.noAck.rawValue])
+    }
+
+    private func removeAck(_ ack: Int) -> SocketAck? {
+        lock.lock()
+        defer { lock.unlock() }
+        return acks.remove(SocketAck(ack: ack))
     }
 }
